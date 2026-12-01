@@ -39,9 +39,8 @@
 
 int main(int argc, char** argv) {
   using namespace marian;
-  // The command-line tools own their process, so they install Marian's
-  // std::terminate and signal handlers (see createLoggers()).
-  setInstallErrorHandlers(true);
+  // No setInstallErrorHandlers(true) here: each sub-command's main() calls it, and
+  // a call here would hide one that doesn't from a test through this dispatcher.
 
   if(argc > 1 && argv[1][0] != '-') {
     std::string cmd = argv[1];
