@@ -24,3 +24,17 @@ if(NOT MSVC)
     set_target_properties("test_${test}" PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
   endforeach(test)
 endif(NOT MSVC)
+
+# marian-conv, and `marian convert` through the dispatcher, must install Marian's
+# error handlers before createLoggers(). Not on MSVC, where the abort() that
+# Marian's handler ends in can stop ctest at an error-reporting dialog.
+if(NOT MSVC AND TARGET marian_conv AND TARGET marian_train)
+  add_test(NAME conv_error_handlers
+           COMMAND ${CMAKE_COMMAND} -DMARIAN=$<TARGET_FILE:marian_conv>
+                   -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/conv_error_handlers.cmake)
+  add_test(NAME conv_error_handlers_dispatcher
+           COMMAND ${CMAKE_COMMAND} -DMARIAN=$<TARGET_FILE:marian_train> -DSUBCOMMAND=convert
+                   -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}
+                   -P ${CMAKE_CURRENT_SOURCE_DIR}/conv_error_handlers.cmake)
+endif()
