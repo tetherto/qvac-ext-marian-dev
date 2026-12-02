@@ -2,6 +2,7 @@
 #include "common/config.h"
 #include "spdlog/sinks/null_sink.h"
 #include "3rd_party/ExceptionWithCallStack.h"
+#include <atomic>
 #include <time.h>
 #include <stdlib.h>
 #ifdef __unix__
@@ -18,6 +19,13 @@ namespace marian {
   static bool throwExceptionOnAbort = false;
   bool getThrowExceptionOnAbort() { return throwExceptionOnAbort; }
   void setThrowExceptionOnAbort(bool doThrowExceptionOnAbort) { throwExceptionOnAbort = doThrowExceptionOnAbort; };
+
+  // Atomic, so a host may set it while another thread is in createLoggers().
+  static std::atomic<bool> installErrorHandlers{false};
+  bool getInstallErrorHandlers() { return installErrorHandlers.load(std::memory_order_relaxed); }
+  void setInstallErrorHandlers(bool doInstallErrorHandlers) {
+    installErrorHandlers.store(doInstallErrorHandlers, std::memory_order_relaxed);
+  }
 }
 
 std::shared_ptr<spdlog::logger> createStderrLogger(const std::string& name,
@@ -114,7 +122,10 @@ std::vector<Logger> createLoggers(const marian::Config* config) {
     tzset();
   }
 
-  setErrorHandlers();
+  // Process-wide handlers would replace the host's own when Marian is embedded as a
+  // library, so only the command-line tools install them.
+  if(marian::getInstallErrorHandlers())
+    setErrorHandlers();
   return loggers;
 }
 
