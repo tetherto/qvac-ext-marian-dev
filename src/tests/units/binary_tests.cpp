@@ -1,0 +1,32 @@
+#include "catch.hpp"
+#include "common/binary_intgemm.h"
+
+TEST_CASE("intgemm payload includes a multiplier and optional padding", "[binary]") {
+  using namespace marian;
+  using io::binary::intgemmOutputBytes;
+  io::Item item;
+  item.shape = Shape{64, 8};
+  for(auto type : {Type::intgemm8, Type::intgemm16}) {
+    item.type = type;
+    const size_t bytes = 512 * (type == Type::intgemm8 ? 1 : 2) + sizeof(float);
+    for(bool embedding : {false, true}) {
+      CHECK(intgemmOutputBytes(item, bytes, embedding) == (embedding ? 512 * sizeof(float) : bytes));
+      CHECK(intgemmOutputBytes(item, bytes + 252, embedding) == (embedding ? 512 * sizeof(float) : bytes + 252));
+      CHECK_THROWS_AS(intgemmOutputBytes(item, bytes - 1, embedding), std::runtime_error);
+      CHECK_THROWS_AS(intgemmOutputBytes(item, 0, embedding), std::runtime_error);
+      CHECK_THROWS_AS(intgemmOutputBytes(item, bytes / 2, embedding), std::runtime_error);
+    }
+  }
+}
+
+TEST_CASE("intgemm rejects invalid dimensions before multiplying", "[binary]") {
+  using namespace marian;
+  io::Item item;
+  item.type = Type::intgemm8;
+  for(auto shape : {Shape{0, 8}, Shape{-1, 8}, Shape{std::numeric_limits<int>::max(), 2}}) {
+    item.shape = shape;
+    CHECK_THROWS_AS(io::binary::intgemmOutputBytes(item, 4096, false), std::runtime_error);
+  }
+  item.shape.resize(0);
+  CHECK_THROWS_AS(io::binary::intgemmOutputBytes(item, 4096, false), std::runtime_error);
+}
