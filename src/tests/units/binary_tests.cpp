@@ -1,5 +1,45 @@
 #include "catch.hpp"
+#include "common/binary.h"
 #include "common/binary_intgemm.h"
+
+#include <cstdio>
+#include <cstring>
+
+TEST_CASE("binary loader checks intgemm payloads before converting them", "[binary]") {
+  using namespace marian;
+  const std::string path = "test-intgemm-loader.bin";
+  struct Cleanup {
+    const std::string& path;
+    ~Cleanup() { std::remove(path.c_str()); }
+  } cleanup{path};
+
+  io::Item item;
+  item.shape = Shape{64, 8};
+  item.type = Type::intgemm8;
+  for(const char* name : {"weights", "Wemb000"}) {
+    item.name = name;
+    item.bytes.assign(256, 0);
+    io::binary::saveItems(path, {item});
+    std::vector<io::Item> loaded;
+    REQUIRE_THROWS_AS(io::binary::loadItems(path, loaded), std::runtime_error);
+  }
+
+  // A full embedding contains 512 quantized values, a multiplier and padding.
+  item.name = "Wemb000";
+  item.bytes.assign(768, 0);
+  item.bytes[0] = 3;
+  const float multiplier = 2.0f;
+  std::memcpy(item.bytes.data() + 512, &multiplier, sizeof(multiplier));
+  io::binary::saveItems(path, {item});
+  std::vector<io::Item> loaded;
+  io::binary::loadItems(path, loaded);
+  REQUIRE(loaded.size() == 1);
+  REQUIRE(loaded.front().type == Type::float32);
+  REQUIRE(loaded.front().bytes.size() == 512 * sizeof(float));
+  float first;
+  std::memcpy(&first, loaded.front().bytes.data(), sizeof(first));
+  CHECK(first == 1.5f);
+}
 
 TEST_CASE("intgemm payload includes a multiplier and optional padding", "[binary]") {
   using namespace marian;
