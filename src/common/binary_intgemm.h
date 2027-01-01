@@ -28,8 +28,17 @@ inline size_t intgemmOutputBytes(const Item& item, uint64_t length, bool embeddi
   const size_t count = static_cast<size_t>(elements);
   if(length < sizeof(float) || count > (length - sizeof(float)) / width)
     throw std::runtime_error("Intgemm tensor exceeds its data length: " + item.name);
-  if(!embedding)
+  if(!embedding) {
+#if defined(COMPILE_CPU) && !defined(ARM) && (defined(USE_INTGEMM) || defined(WASM))
+    // PrepareBQuantizedTransposed processes whole tiles. ARM copies directly.
+    const int columns = item.shape[-1];
+    const int rows = elements / columns;
+    const int tileRows = item.type == Type::intgemm8 ? 64 : 32;
+    if(rows % tileRows != 0 || columns % 8 != 0)
+      throw std::runtime_error("Unsupported intgemm tile dimensions: " + item.name);
+#endif
     return static_cast<size_t>(length);
+  }
   if(count > item.bytes.max_size() / sizeof(float))
     throw std::runtime_error("Intgemm embedding is too large: " + item.name);
   return count * sizeof(float);

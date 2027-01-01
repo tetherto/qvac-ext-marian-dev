@@ -59,6 +59,37 @@ TEST_CASE("intgemm payload includes a multiplier and optional padding", "[binary
   }
 }
 
+TEST_CASE("intgemm tile constraints apply only to tiled weights", "[binary]") {
+  using namespace marian;
+  using io::binary::intgemmOutputBytes;
+  io::Item item;
+  for(auto type : {Type::intgemm8, Type::intgemm16}) {
+    item.type = type;
+    const size_t width = type == Type::intgemm8 ? 1 : 2;
+    for(auto shape : {Shape{64, 9}, Shape{65, 8}}) {
+      item.shape = shape;
+      const size_t count = shape.elements();
+      const size_t bytes = count * width + sizeof(float);
+      CHECK(intgemmOutputBytes(item, bytes, true) == count * sizeof(float));
+#if defined(COMPILE_CPU) && !defined(ARM) && (defined(USE_INTGEMM) || defined(WASM))
+      CHECK_THROWS_AS(intgemmOutputBytes(item, bytes, false), std::runtime_error);
+#else
+      CHECK(intgemmOutputBytes(item, bytes, false) == bytes);
+#endif
+    }
+    item.shape = Shape{2, 32, 8};
+    const size_t full = 512 * width + sizeof(float);
+    CHECK(intgemmOutputBytes(item, full, false) == full);
+  }
+  item.shape = Shape{32, 8};
+  item.type = Type::intgemm16;
+  CHECK(intgemmOutputBytes(item, 516, false) == 516);
+#if defined(COMPILE_CPU) && !defined(ARM) && (defined(USE_INTGEMM) || defined(WASM))
+  item.type = Type::intgemm8;
+  CHECK_THROWS_AS(intgemmOutputBytes(item, 260, false), std::runtime_error);
+#endif
+}
+
 TEST_CASE("intgemm rejects invalid dimensions before multiplying", "[binary]") {
   using namespace marian;
   io::Item item;
