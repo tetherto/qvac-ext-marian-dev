@@ -15,7 +15,15 @@ runs:
         ref: 1b499699dc209ed0fbc17649f6174335ce5a2743
         path: .ci-registry
         persist-credentials: false
+    - shell: pwsh
+      if: runner.os == 'Windows'
+      run: |
+        .\.ci-vcpkg\bootstrap-vcpkg.bat -disableMetrics
+        "VCPKG_ROOT=$env:GITHUB_WORKSPACE\.ci-vcpkg" >> $env:GITHUB_ENV
+        "VCPKG_OVERLAY_PORTS=$env:GITHUB_WORKSPACE\.ci-registry\ports" >> $env:GITHUB_ENV
+        "CMAKE_TOOLCHAIN_FILE=$env:GITHUB_WORKSPACE\.ci-vcpkg\scripts\buildsystems\vcpkg.cmake" >> $env:GITHUB_ENV
     - shell: bash
+      if: runner.os != 'Windows'
       run: |
         .ci-vcpkg/bootstrap-vcpkg.sh -disableMetrics
         echo "VCPKG_ROOT=$GITHUB_WORKSPACE/.ci-vcpkg" >> "$GITHUB_ENV"

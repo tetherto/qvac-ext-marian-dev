@@ -9,13 +9,14 @@ on:
 jobs:
   build-ubuntu:
     strategy:
+      fail-fast: false
       matrix:
         include:
-          # Ubuntu 20.04 supports CUDA 11+
+          # Use CUDA packages available for Ubuntu 22.04.
           # Unit tests and examples are not compiled to save disk space
           - name: "Ubuntu 22.04 gcc-9 full"
             os: ubuntu-22.04
-            cuda: "11.2"
+            cuda: "11.7"
             gcc: 9
             clang: ""
             cpu: true
@@ -24,7 +25,7 @@ jobs:
             examples: false
           - name: "Ubuntu 22.04 gcc-9 CPU"
             os: ubuntu-22.04
-            cuda: "11.2"
+            cuda: "11.7"
             gcc: 9
             clang: ""
             cpu: true
