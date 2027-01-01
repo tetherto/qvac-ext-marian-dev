@@ -27,9 +27,11 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
       with:
         submodules: recursive
+
+    - uses: ./.github/actions/marian-deps
 
     - name: Install prerequisites
       run: |
@@ -41,11 +43,11 @@ jobs:
       shell: bash
       id: ccache_vars
       run: |-
-        echo "::set-output name=hash::$(echo ${{ env.ccache_compilercheck }})"
-        echo "::set-output name=timestamp::$(date '+%Y-%m-%dT%H.%M.%S')"
+        echo "hash=$ccache_compilercheck" >> "$GITHUB_OUTPUT"
+        echo "timestamp=$(date '+%Y-%m-%dT%H.%M.%S')" >> "$GITHUB_OUTPUT"
 
     - name: Cache-op for build-cache through ccache
-      uses: actions/cache@v2
+      uses: actions/cache@v4
       with:
         path: ${{ env.ccache_dir }}
         key: ccache-${{ matrix.identifier }}-${{ steps.ccache_vars.outputs.hash }}-${{ github.ref }}-${{ steps.ccache_vars.outputs.timestamp }}
@@ -72,7 +74,8 @@ jobs:
       run: |-
         mkdir -p build 
         cd build
-        NDK=${{ env.ndk }}
+        export ANDROID_NDK_HOME="${{ env.ndk }}"
+        NDK="$ANDROID_NDK_HOME"
         ABI=${{ env.abi }}
         MINSDK_VERSION=${{ env.minsdk_version }}
         ANDROID_PLATFORM=${{ env.android_platform }}
@@ -91,12 +94,14 @@ jobs:
         )
         # Additionally list variables finally configured.
         cmake -L \
+            -DVCPKG_MANIFEST_DIR="$GITHUB_WORKSPACE/.github/actions/marian-deps" \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
+            -DVCPKG_TARGET_TRIPLET=arm64-android \
+            -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
             -DANDROID_TOOLCHAIN=clang \
             -DANDROID_ABI=$ABI \
             -DANDROID_PLATFORM=$ANDROID_PLATFORM \
-            -DANDROID_NATIVE_API_LEVEL=$MINSDKVERSION \
+            -DANDROID_NATIVE_API_LEVEL=$MINSDK_VERSION \
             -DANDROID_TOOLCHAIN_NAME=arm-linux-androideabi-4.8 \
             -DANDROID_STL=c++_static \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \
@@ -113,7 +118,7 @@ jobs:
     - name: ccache epilog
       run: 'ccache -s # Print current cache stats'
 
-    - uses: actions/upload-artifact@v2
+    - uses: actions/upload-artifact@v4
       with:
         path: ${{github.workspace}}/build/marian-decoder
 

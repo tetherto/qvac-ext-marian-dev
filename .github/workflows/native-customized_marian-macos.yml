@@ -13,21 +13,24 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
       with:
         submodules: recursive
+
+    - uses: ./.github/actions/marian-deps
 
     - name: Configure CMake
       run: |
         mkdir -p build
         cd build
-        cmake cmake \
+        cmake \
+          -DVCPKG_MANIFEST_DIR="$GITHUB_WORKSPACE/.github/actions/marian-deps" \
           -DCOMPILE_CUDA=off \
           -DUSE_DOXYGEN=off \
           -DCOMPILE_EXAMPLES=off \
           -DCOMPILE_SERVER=off \
           -DCOMPILE_TESTS=off \
-          -DUSE_FBGEMM=off \
+          -DUSE_FBGEMM=off -DUSE_ONNX_SGEMM=OFF -DUSE_RUY_SGEMM=ON \
           -DUSE_SENTENCEPIECE=on \
           -DUSE_STATIC_LIBS=on \
           -DUSE_MKL=off \

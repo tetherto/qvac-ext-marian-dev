@@ -1,0 +1,10 @@
+{
+  "dependencies": [
+    "abseil",
+    "protobuf",
+    "sentencepiece",
+    "ruy",
+    { "name": "simd-utils", "platform": "arm | arm64" },
+    { "name": "intgemm", "platform": "(x86 | x64) & !android" }
+  ]
+}

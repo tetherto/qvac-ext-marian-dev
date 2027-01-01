@@ -9,22 +9,23 @@ on:
 jobs:
   build-ubuntu:
     strategy:
+      fail-fast: false
       matrix:
         include:
-          # Ubuntu 20.04 supports CUDA 11+
+          # Use CUDA packages available for Ubuntu 22.04.
           # Unit tests and examples are not compiled to save disk space
-          - name: "Ubuntu 20.04 gcc-9 full"
-            os: ubuntu-20.04
-            cuda: "11.2"
+          - name: "Ubuntu 22.04 gcc-9 full"
+            os: ubuntu-22.04
+            cuda: "11.7"
             gcc: 9
             clang: ""
             cpu: true
             gpu: true
             unit_tests: false
             examples: false
-          - name: "Ubuntu 20.04 gcc-9 CPU"
-            os: ubuntu-20.04
-            cuda: "11.2"
+          - name: "Ubuntu 22.04 gcc-9 CPU"
+            os: ubuntu-22.04
+            cuda: "11.7"
             gcc: 9
             clang: ""
             cpu: true
@@ -74,9 +75,11 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
       with:
         submodules: recursive
+
+    - uses: ./.github/actions/marian-deps
 
     # The following packages are already installed on GitHub-hosted runners: build-essential openssl libssl-dev
     # No need to install libprotobuf{17,10,9v5} on Ubuntu {20,18,16}.04 because it is installed together with libprotobuf-dev
@@ -109,6 +112,7 @@ jobs:
         mkdir -p build
         cd build
         cmake .. \
+          -DVCPKG_MANIFEST_DIR="$GITHUB_WORKSPACE/.github/actions/marian-deps" \
           -DBoost_ARCHITECTURE=-x64 \
           -DCMAKE_BUILD_TYPE=Release \
           -DCOMPILE_CPU=${{ matrix.cpu }} \
@@ -117,7 +121,7 @@ jobs:
           -DCOMPILE_SERVER=OFF \
           -DCOMPILE_TESTS=${{ matrix.unit_tests }} \
           -DCUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda-${{ matrix.cuda }} \
-          -DUSE_FBGEMM=${{ matrix.cpu }} \
+          -DUSE_FBGEMM=OFF -DUSE_NCCL=OFF \
           -DUSE_SENTENCEPIECE=on \
           -DUSE_STATIC_LIBS=on \
 
@@ -138,4 +142,4 @@ jobs:
         ./marian --version
         ./marian-decoder --version
         ./marian-scorer --version
-        ./spm_encode --version
+        ./vcpkg_installed/*/tools/sentencepiece/spm_encode --version
