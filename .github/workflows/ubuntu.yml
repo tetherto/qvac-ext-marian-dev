@@ -121,7 +121,7 @@ jobs:
           -DCOMPILE_SERVER=OFF \
           -DCOMPILE_TESTS=${{ matrix.unit_tests }} \
           -DCUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda-${{ matrix.cuda }} \
-          -DUSE_FBGEMM=${{ matrix.cpu }} \
+          -DUSE_FBGEMM=OFF -DUSE_NCCL=OFF \
           -DUSE_SENTENCEPIECE=on \
           -DUSE_STATIC_LIBS=on \
 
@@ -142,4 +142,4 @@ jobs:
         ./marian --version
         ./marian-decoder --version
         ./marian-scorer --version
-        ./spm_encode --version
+        ./vcpkg_installed/*/tools/sentencepiece/spm_encode --version

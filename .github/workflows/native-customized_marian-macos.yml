@@ -30,7 +30,7 @@ jobs:
           -DCOMPILE_EXAMPLES=off \
           -DCOMPILE_SERVER=off \
           -DCOMPILE_TESTS=off \
-          -DUSE_FBGEMM=off \
+          -DUSE_FBGEMM=off -DUSE_ONNX_SGEMM=OFF -DUSE_RUY_SGEMM=ON \
           -DUSE_SENTENCEPIECE=on \
           -DUSE_STATIC_LIBS=on \
           -DUSE_MKL=off \
