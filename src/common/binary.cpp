@@ -1,4 +1,5 @@
 #include "common/binary.h"
+#include "common/binary_intgemm.h"
 #include "common/definitions.h"
 #include "common/file_stream.h"
 #include "common/io_item.h"
@@ -66,20 +67,20 @@ void loadItems(const void* current, std::vector<io::Item>& items, bool mapped) {
                               // We are preparing some things on demand (the bottom portion of this code). Once we stop doing that, we can use the full mmap codepath
                               // Also when using the full mmap codepath, we need to uncomment expression_graph.h:582
     uint64_t len = headers[i].dataLength;
-    items[i].bytes.resize(len);
+    const bool quantized = matchType<intgemm8>(items[i].type) || matchType<intgemm16>(items[i].type);
+    const bool embedding = quantized && items[i].name.find("Wemb") != std::string::npos;
+    items[i].bytes.resize(quantized ? intgemmOutputBytes(items[i], len, embedding) : len);
     const char* ptr = get<char>(current, len);
     if (matchType<intgemm8>(items[i].type)) {
-      if (items[i].name.find("Wemb") != std::string::npos) { // Since Wemb need to be dequantised, we have a special case for them
+      if (embedding) {
         items[i].type = Type::float32;
-        items[i].bytes.resize(items[i].shape.elements()*sizeof(float)); // We should have an extra float at the back but that requires a different format, due to allocator work
         cpu::integer::unquantizeWemb<Type::int8>(items[i], ptr);
       } else {
         cpu::integer::prepareAndTransposeB<Type::int8>(items[i], ptr);
       }
     } else if (matchType<intgemm16>(items[i].type)) {
-      if (items[i].name.find("Wemb") != std::string::npos) { // Since Wemb need to be dequantised, we have a special case for them
+      if (embedding) {
         items[i].type = Type::float32;
-        items[i].bytes.resize(items[i].shape.elements()*sizeof(float)); // We should have an extra float at the back but that requires a different format, due to allocator work
         cpu::integer::unquantizeWemb<Type::int16>(items[i], ptr);
       } else {
         cpu::integer::prepareAndTransposeB<Type::int16>(items[i], ptr);
