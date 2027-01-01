@@ -21,15 +21,21 @@ jobs:
       run: emcc -v
 
     - name: Checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
       with:
         submodules: recursive
+
+    - uses: ./.github/actions/marian-deps
 
     - name: Configure builds
       run: |
         mkdir -p build-wasm
         cd build-wasm
-        emcmake cmake \
+        export EMSCRIPTEN_ROOT="$(dirname "$(command -v emcc)")"
+        cmake \
+          -DVCPKG_MANIFEST_DIR="$GITHUB_WORKSPACE/.github/actions/marian-deps" \
+          -DVCPKG_TARGET_TRIPLET=wasm32-emscripten \
+          -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$EMSCRIPTEN_ROOT/cmake/Modules/Platform/Emscripten.cmake" \
           -DCOMPILE_CUDA=off \
           -DUSE_DOXYGEN=off \
           -DCOMPILE_EXAMPLES=off \

@@ -31,6 +31,8 @@ jobs:
       with:
         submodules: recursive
 
+    - uses: ./.github/actions/marian-deps
+
     - name: Install prerequisites
       run: |
           wget -c --quiet https://dl.google.com/android/repository/android-ndk-r23b-linux.zip
@@ -72,7 +74,8 @@ jobs:
       run: |-
         mkdir -p build 
         cd build
-        NDK=${{ env.ndk }}
+        export ANDROID_NDK_HOME="${{ env.ndk }}"
+        NDK="$ANDROID_NDK_HOME"
         ABI=${{ env.abi }}
         MINSDK_VERSION=${{ env.minsdk_version }}
         ANDROID_PLATFORM=${{ env.android_platform }}
@@ -91,12 +94,14 @@ jobs:
         )
         # Additionally list variables finally configured.
         cmake -L \
+            -DVCPKG_MANIFEST_DIR="$GITHUB_WORKSPACE/.github/actions/marian-deps" \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
+            -DVCPKG_TARGET_TRIPLET=arm64-android \
+            -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
             -DANDROID_TOOLCHAIN=clang \
             -DANDROID_ABI=$ABI \
             -DANDROID_PLATFORM=$ANDROID_PLATFORM \
-            -DANDROID_NATIVE_API_LEVEL=$MINSDKVERSION \
+            -DANDROID_NATIVE_API_LEVEL=$MINSDK_VERSION \
             -DANDROID_TOOLCHAIN_NAME=arm-linux-androideabi-4.8 \
             -DANDROID_STL=c++_static \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache \

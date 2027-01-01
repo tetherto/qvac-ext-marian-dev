@@ -13,14 +13,16 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
       with:
         submodules: recursive
+
+    - uses: ./.github/actions/marian-deps
 
     - name: Install dependencies
       run: |
         brew update
-        brew install openblas protobuf
+        brew install openblas
 
     # Openblas location is exported explicitly because openblas is keg-only,
     # which means it was not symlinked into /usr/local/.
@@ -28,11 +30,12 @@ jobs:
     # statically, hence USE_STATIC_LIBS=off
     - name: Configure CMake
       run: |
-        export LDFLAGS="-L/usr/local/opt/openblas/lib"
-        export CPPFLAGS="-I/usr/local/opt/openblas/include"
+        export LDFLAGS="-L$(brew --prefix openblas)/lib"
+        export CPPFLAGS="-I$(brew --prefix openblas)/include"
         mkdir -p build
         cd build
         cmake .. \
+          -DVCPKG_MANIFEST_DIR="$GITHUB_WORKSPACE/.github/actions/marian-deps" \
           -DCOMPILE_CPU=on \
           -DCOMPILE_CUDA=off \
           -DCOMPILE_EXAMPLES=on \
